@@ -1,34 +1,132 @@
-/* Custom Animations */
-@keyframes drive {
-    0% { transform: translateX(-100vw); }
-    100% { transform: translateX(100vw); }
-}
-
-.animate-drive {
-    animation: drive 6s linear infinite;
-}
-
-/* Gradient Text Utilities */
+/* Gradient Headline */
 .text-gradient {
-    background-clip: text;
+    background: linear-gradient(135deg, #22d3ee 0%, #818cf8 50%, #f472b6 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
-    background-image: linear-gradient(to right, #3b82f6, #a855f7);
 }
 
-/* Custom Slider Styling */
-input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #3b82f6;
+/* Case Selector Buttons */
+.case-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.85rem;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(51, 65, 85, 0.8);
+    color: #cbd5e1;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+    transition: all 0.2s ease;
     cursor: pointer;
-    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
-    transition: transform 0.1s;
 }
 
-input[type=range]::-webkit-slider-thumb:hover {
-    transform: scale(1.2);
+.case-btn:hover {
+    background: rgba(51, 65, 85, 0.85);
+    border-color: rgba(34, 211, 238, 0.5);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.case-btn.active {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(139, 92, 246, 0.25));
+    border-color: #22d3ee;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.2);
+}
+
+.case-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.5rem;
+    background: rgba(15, 23, 42, 0.8);
+    color: #38bdf8;
+    font-size: 0.72rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.case-btn.active .case-num {
+    background: #22d3ee;
+    color: #020617;
+}
+
+/* Crisp Mathematical Fractions */
+.frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    font-size: 0.75em;
+    line-height: 1.2;
+    margin: 0 0.2rem;
+}
+
+.frac .num {
+    border-bottom: 2px solid #38bdf8;
+    padding: 0 0.4rem 0.15rem;
+}
+
+.frac .den {
+    padding: 0.15rem 0.4rem 0;
+}
+
+/* Table Badges */
+.badge-high {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(34, 211, 238, 0.15);
+    color: #67e8f9;
+    border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.badge-low {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(251, 146, 60, 0.15);
+    color: #fdba74;
+    border: 1px solid rgba(251, 146, 60, 0.3);
+}
+
+.badge-neutral {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.15);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+/* Print Styles for Formula Sheet */
+@media print {
+    body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .formula-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+    }
+    .formula-card * {
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+    }
 }
