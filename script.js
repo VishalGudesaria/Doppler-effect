@@ -1,341 +1,525 @@
-// Doppler Physics Engine & All 9 Motion Case Presets
-const DopplerPhysics = {
-    SOUND_SPEED: 340, // Speed of sound in air (m/s)
+/* ==========================================================================
+   1. TAB NAVIGATION
+   ========================================================================== */
+const tabBtns = document.querySelectorAll(".tab-btn");
+const tabPanels = document.querySelectorAll(".tab-panel");
 
-    PRESETS: {
-        both_rest: {
-            title: "Case 1: Both Stationary",
-            vs: 0, vo: 0, sx: 0.30, ox: 0.70,
-            desc: "Neither source nor observer moves. Wavefronts are evenly spaced circles, so observed frequency equals actual frequency (f' = f₀)."
-        },
-        source_towards: {
-            title: "Case 2: Source → Stationary Observer",
-            vs: 70, vo: 0, sx: 0.15, ox: 0.78,
-            desc: "The ambulance chases its own sound waves, squishing them in front. Shorter wavelength means higher pitch!"
-        },
-        source_away: {
-            title: "Case 3: Source ← Away from Observer",
-            vs: -70, vo: 0, sx: 0.55, ox: 0.80,
-            desc: "The ambulance moves away from the observer, stretching the sound waves apart. Longer wavelength means lower pitch!"
-        },
-        observer_towards: {
-            title: "Case 4: Observer → Stationary Source",
-            vs: 0, vo: -70, sx: 0.22, ox: 0.85,
-            desc: "The wavefronts stay evenly spaced, but the observer runs INTO them faster, hitting more crests per second (higher pitch)."
-        },
-        observer_away: {
-            title: "Case 5: Observer → Away from Source",
-            vs: 0, vo: 70, sx: 0.20, ox: 0.48,
-            desc: "The observer runs away from the incoming waves, so fewer wave crests catch up per second (lower pitch)."
-        },
-        both_towards: {
-            title: "Case 6: Both Moving Towards Each Other",
-            vs: 60, vo: -60, sx: 0.12, ox: 0.88,
-            desc: "Maximum pitch increase! The source squishes waves forward AND the observer runs into them at the same time."
-        },
-        both_away: {
-            title: "Case 7: Both Moving Away From Each Other",
-            vs: -60, vo: 60, sx: 0.44, ox: 0.56,
-            desc: "Maximum pitch drop! The source stretches waves behind it AND the observer runs away from them."
-        },
-        source_chasing: {
-            title: "Case 8: Both Same Direction (Source Chases)",
-            vs: 100, vo: 50, sx: 0.12, ox: 0.52,
-            desc: "Both move right, but the ambulance is faster (vₛ > vₒ), closing the gap—so the observer hears a higher pitch!"
-        },
-        same_velocity: {
-            title: "Case 9: Same Velocity (Zero Relative Motion)",
-            vs: 70, vo: 70, sx: 0.18, ox: 0.52,
-            desc: "Even though both are moving fast, the distance between them never changes! Relative velocity is zero, so f' = f₀."
-        }
-    },
-
-    // Exact 1D Vector Doppler Calculation
-    compute(f0, vs, vo, sourceX, observerX) {
-        const v = this.SOUND_SPEED;
-        const dir = observerX >= sourceX ? 1 : -1;
-
-        const vsTowards = vs * dir;
-        const voTowards = -vo * dir;
-
-        const numerator = v + voTowards;
-        const denominator = v - vsTowards;
-
-        if (denominator <= 0) {
-            return { freq: Infinity, vsTowards, voTowards, formulaText: "v_s ≥ v (Shockwave)" };
-        }
-
-        const freq = f0 * (numerator / denominator);
-        const topSign = voTowards >= 0 ? "+" : "−";
-        const botSign = vsTowards >= 0 ? "−" : "+";
-        const topPart = voTowards === 0 ? `${v}` : `(${v} ${topSign}${Math.abs(voTowards)})`;
-        const botPart = vsTowards === 0 ? `${v}` : `(${v} ${botSign}${Math.abs(vsTowards)})`;
-
-        return {
-            freq,
-            vsTowards,
-            voTowards,
-            formulaText: `f' = ${f0} ×${topPart} / ${botPart}` }; } };  // Interactive Canvas, Audio & UI Controller document.addEventListener("DOMContentLoaded", () => { const container = document.getElementById("canvasContainer"); const canvas = document.getElementById("dopplerCanvas"); const ctx = canvas.getContext("2d");  const vsSlider = document.getElementById("vsSlider"); const voSlider = document.getElementById("voSlider"); const f0Slider = document.getElementById("f0Slider");  const vsVal = document.getElementById("vsVal"); const voVal = document.getElementById("voVal"); const f0Val = document.getElementById("f0Val");  const hudFreq = document.getElementById("hudFreq"); const hudPitchBadge = document.getElementById("hudPitchBadge"); const hudFormula = document.getElementById("hudFormula"); const activeCaseBadge = document.getElementById("activeCaseBadge"); const caseExplanation = document.getElementById("caseExplanation");  const btnPlay = document.getElementById("btnPlay"); const btnReset = document.getElementById("btnReset"); const btnSound = document.getElementById("btnSound"); const caseButtons = document.querySelectorAll(".case-btn");  const PIXELS_PER_METER = 0.45; const WAVE_EMIT_INTERVAL = 0.28;  let width = 800, height = 360; let isPlaying = true; let currentPresetKey = "source_towards";  let vs = 70, vo = 0, f0 = 440; let sourceX = 120, observerX = 620, roadY = 200;  let waves = []; let emitTimer = 0; let earPulse = 0; let lastTime = performance.now();  // --- WEB AUDIO API (LIVE SIREN) --- let audioCtx = null, oscillator = null, gainNode = null, soundEnabled = false;  function toggleSound() { if (!soundEnabled) { if (!audioCtx) { audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); oscillator = audioCtx.createOscillator(); gainNode = audioCtx.createGain(); oscillator.type = "triangle"; oscillator.frequency.value = f0; gainNode.gain.value = 0.08; oscillator.connect(gainNode); gainNode.connect(audioCtx.destination); oscillator.start(); } else if (audioCtx.state === "suspended") { audioCtx.resume(); } gainNode.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.05); soundEnabled = true; btnSound.innerHTML = '<i class="fa-solid fa-volume-high"></i> Sound On'; btnSound.classList.replace("bg-violet-600", "bg-cyan-500"); btnSound.classList.replace("hover:bg-violet-500", "hover:bg-cyan-400"); btnSound.classList.replace("text-white", "text-slate-950"); } else { if (gainNode && audioCtx) { gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05); } soundEnabled = false; btnSound.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> Sound Off'; btnSound.classList.replace("bg-cyan-500", "bg-violet-600"); btnSound.classList.replace("hover:bg-cyan-400", "hover:bg-violet-500"); btnSound.classList.replace("text-slate-950", "text-white"); } }  // --- CANVAS RESIZE --- function resizeCanvas() { const rect = container.getBoundingClientRect(); if (rect.width === 0 \vert{}\vert{} rect.height === 0) return;  const dpr = window.devicePixelRatio \vert{}\vert{} 1; canvas.width = Math.floor(rect.width * dpr); canvas.height = Math.floor(rect.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);  width = rect.width; height = rect.height; roadY = height * 0.56; }  new ResizeObserver(() => { resizeCanvas(); resetPositions(); }).observe(container);  // --- UI HELPERS --- function formatVel(v) { if (v === 0) return "0 m/s"; return v > 0 ? `+${v} m/s →` : `${v} m/s ←`; }  function syncSliders() { vsSlider.value = vs; voSlider.value = vo; f0Slider.value = f0; vsVal.textContent = formatVel(vs); voVal.textContent = formatVel(vo); f0Val.textContent = `${f0} Hz`;
-    }
-
-    function resetPositions() {
-        const p = DopplerPhysics.PRESETS[currentPresetKey] || DopplerPhysics.PRESETS.source_towards;
-        sourceX = width * p.sx;
-        observerX = width * p.ox;
-        waves = [];
-        emitTimer = 0;
-        earPulse = 0;
-        updatePhysicsHUD();
-    }
-
-    function applyPreset(key) {
-        currentPresetKey = key;
-        const p = DopplerPhysics.PRESETS[key];
-        vs = p.vs;
-        vo = p.vo;
-
-        activeCaseBadge.textContent = p.title;
-        caseExplanation.textContent = p.desc;
-
-        caseButtons.forEach(btn => {
-            btn.classList.toggle("active", btn.dataset.case === key);
-        });
-
-        syncSliders();
-        resetPositions();
-    }
-
-    function updatePhysicsHUD() {
-        const { freq, formulaText } = DopplerPhysics.compute(f0, vs, vo, sourceX, observerX);
-        hudFormula.textContent = formulaText;
-
-        if (!isFinite(freq)) {
-            hudFreq.textContent = "BOOM!";
-            hudFreq.className = "text-3xl md:text-4xl font-black text-rose-500";
-            hudPitchBadge.innerHTML = '<i class="fa-solid fa-bolt"></i> Sonic Boom!';
-            hudPitchBadge.className = "mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300";
-            return;
-        }
-
-        const rounded = Math.round(freq);
-        const diff = rounded - f0;
-        hudFreq.textContent = rounded;
-
-        if (Math.abs(diff) <= 1) {
-            hudFreq.className = "text-3xl md:text-4xl font-black text-slate-200 tabular-nums";
-            hudPitchBadge.innerHTML = '<i class="fa-solid fa-equals"></i> Normal Pitch (No Shift)';
-            hudPitchBadge.className = "mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200";
-        } else if (diff > 1) {
-            hudFreq.className = "text-3xl md:text-4xl font-black text-cyan-400 tabular-nums";
-            hudPitchBadge.innerHTML = `<i class="fa-solid fa-arrow-up"></i> Higher Pitch (+${diff} Hz)`;
-            hudPitchBadge.className = "mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300";
-        } else {
-            hudFreq.className = "text-3xl md:text-4xl font-black text-amber-400 tabular-nums";
-            hudPitchBadge.innerHTML = `<i class="fa-solid fa-arrow-down"></i> Lower Pitch (${diff} Hz)`;
-            hudPitchBadge.className = "mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300";
-        }
-
-        if (soundEnabled && oscillator && audioCtx) {
-            const safeFreq = Math.min(Math.max(freq, 120), 1600);
-            oscillator.frequency.setTargetAtTime(safeFreq, audioCtx.currentTime, 0.04);
-        }
-    }
-
-    // --- UPDATE LOOP ---
-    function update(dt) {
-        if (!isPlaying) return;
-
-        sourceX += vs * PIXELS_PER_METER * dt;
-        observerX += vo * PIXELS_PER_METER * dt;
-
-        const margin = 55;
-        if (sourceX < -margin || sourceX > width + margin || observerX < -margin || observerX > width + margin) {
-            resetPositions();
-            return;
-        }
-
-        emitTimer += dt;
-        if (emitTimer >= WAVE_EMIT_INTERVAL) {
-            waves.push({ x: sourceX, y: roadY, r: 6, hit: false });
-            emitTimer = 0;
-        }
-
-        const waveStep = DopplerPhysics.SOUND_SPEED * PIXELS_PER_METER * dt;
-        for (let i = waves.length - 1; i >= 0; i--) {
-            const w = waves[i];
-            const prevR = w.r;
-            w.r += waveStep;
-
-            const distToObs = Math.abs(observerX - w.x);
-            if (!w.hit && prevR <= distToObs && w.r >= distToObs) {
-                w.hit = true;
-                earPulse = 1.0;
-            }
-
-            if (w.r > width * 1.3) waves.splice(i, 1);
-        }
-
-        if (earPulse > 0) earPulse = Math.max(0, earPulse - dt * 3.5);
-        updatePhysicsHUD();
-    }
-
-    // --- DRAWING ---
-    function drawArrow(x, y, vel, color, label) {
-        if (vel === 0) return;
-        const dir = vel > 0 ? 1 : -1;
-        const len = Math.min(75, Math.max(24, Math.abs(vel) * 0.45));
-        const endX = x + dir * len;
-
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(endX, y);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(endX, y);
-        ctx.lineTo(endX - dir * 8, y - 5);
-        ctx.lineTo(endX - dir * 8, y + 5);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.font = "bold 11px monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(label, (x + endX) / 2, y - 8);
-        ctx.restore();
-    }
-
-    function draw() {
-        ctx.fillStyle = "#020617";
-        ctx.fillRect(0, 0, width, height);
-
-        // Grid
-        ctx.strokeStyle = "rgba(51, 65, 85, 0.22)";
-        ctx.lineWidth = 1;
-        for (let x = 0; x < width; x += 40) {
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-        }
-        for (let y = 0; y < height; y += 40) {
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-        }
-
-        // Road
-        ctx.fillStyle = "rgba(30, 41, 59, 0.55)";
-        ctx.fillRect(0, roadY - 22, width, 44);
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-        ctx.setLineDash([14, 14]);
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, roadY); ctx.lineTo(width, roadY); ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Wavefronts
-        const { freq } = DopplerPhysics.compute(f0, vs, vo, sourceX, observerX);
-        const isHigher = freq > f0 + 1;
-        const isLower = freq < f0 - 1;
-
-        for (let i = 0; i < waves.length; i++) {
-            const w = waves[i];
-            const alpha = Math.max(0, 1 - w.r / (width * 0.78));
-            ctx.beginPath();
-            ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = isHigher
-                ? `rgba(34, 211, 238, ${alpha})` : isLower ? `rgba(251, 146, 60, ${alpha})`
-                    : `rgba(148, 163, 184, ${alpha})`; ctx.stroke(); }  // Observer Hit Ripple if (earPulse > 0) { ctx.beginPath(); ctx.arc(observerX, roadY, 22 + (1 - earPulse) * 20, 0, Math.PI * 2); ctx.strokeStyle = `rgba(34, 211, 238, ${earPulse * 0.8})`;
-            ctx.lineWidth = 3;
-            ctx.stroke();
-        }
-
-        // Velocity Arrows
-        drawArrow(sourceX, roadY - 34, vs, "#fb7185", `v_s = ${Math.abs(vs)} m/s`); drawArrow(observerX, roadY - 34, vo, "#22d3ee", `v_o = ${Math.abs(vo)} m/s`);
-
-        // Source (Ambulance)
-        ctx.font = "34px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.save();
-        if (vs > 0 || (vs === 0 && observerX > sourceX)) {
-            ctx.translate(sourceX, roadY);
-            ctx.scale(-1, 1);
-            ctx.fillText("🚑", 0, 0);
-        } else {
-            ctx.fillText("🚑", sourceX, roadY);
-        }
-        ctx.restore();
-
-        // Flashing Siren Light
-        if (isPlaying && Math.floor(performance.now() / 160) % 2 === 0) {
-            ctx.save();
-            ctx.fillStyle = "#f43f5e";
-            ctx.shadowBlur = 14;
-            ctx.shadowColor = "#f43f5e";
-            ctx.beginPath();
-            ctx.arc(sourceX, roadY - 16, 4.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        // Observer
-        ctx.fillText("🎧", observerX, roadY);
-
-        // Labels
-        ctx.font = "bold 11px sans-serif";
-        ctx.fillStyle = "#fda4af";
-        ctx.fillText("SOURCE", sourceX, roadY + 28);
-        ctx.fillStyle = "#67e8f9";
-        ctx.fillText("OBSERVER", observerX, roadY + 28);
-    }
-
-    function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.05);
-        lastTime = now;
-        update(dt);
-        draw();
-        requestAnimationFrame(loop);
-    }
-
-    // --- EVENTS ---
-    caseButtons.forEach(btn => btn.addEventListener("click", () => applyPreset(btn.dataset.case)));
-
-    vsSlider.addEventListener("input", (e) => {
-        vs = parseInt(e.target.value, 10);
-        activeCaseBadge.textContent = "Custom Mode";
-        caseExplanation.textContent = "Custom velocities active! Watch how changing source or observer direction alters the live formula and frequency.";
-        caseButtons.forEach(b => b.classList.remove("active"));
-        syncSliders();
-        updatePhysicsHUD();
-    });
-
-    voSlider.addEventListener("input", (e) => {
-        vo = parseInt(e.target.value, 10);
-        activeCaseBadge.textContent = "Custom Mode";
-        caseExplanation.textContent = "Custom velocities active! Watch how changing source or observer direction alters the live formula and frequency.";
-        caseButtons.forEach(b => b.classList.remove("active"));
-        syncSliders();
-        updatePhysicsHUD();
-    });
-
-    f0Slider.addEventListener("input", (e) => {
-        f0 = parseInt(e.target.value, 10);
-        syncSliders();
-        updatePhysicsHUD();
-    });
-
-    btnPlay.addEventListener("click", () => {
-        isPlaying = !isPlaying;
-        btnPlay.innerHTML = isPlaying ? '<i class="fa-solid fa-pause"></i> Pause' : '<i class="fa-solid fa-play"></i> Play';
-        btnPlay.classList.toggle("bg-emerald-500", isPlaying);
-        btnPlay.classList.toggle("bg-amber-400", !isPlaying);
-    });
-
-    btnReset.addEventListener("click", resetPositions);
-    btnSound.addEventListener("click", toggleSound);
-
-    // --- INIT ---
-    resizeCanvas();
-    applyPreset("source_towards");
-    requestAnimationFrame(loop);
+tabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    tabBtns.forEach((b) => b.classList.remove("active"));
+    tabPanels.forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
 });
+
+/* ==========================================================================
+   2. DOPPLER EFFECT CANVAS SIMULATION + WEB AUDIO
+   ========================================================================== */
+const canvas = document.getElementById("dopplerCanvas");
+const ctx = canvas.getContext("2d");
+
+const sliderVs = document.getElementById("slider-vs");
+const sliderVo = document.getElementById("slider-vo");
+const sliderF = document.getElementById("slider-f");
+const sliderV = document.getElementById("slider-v");
+
+const valVs = document.getElementById("val-vs");
+const valVo = document.getElementById("val-vo");
+const valF = document.getElementById("val-f");
+const valV = document.getElementById("val-v");
+
+const readoutF = document.getElementById("readout-f");
+const readoutFprime = document.getElementById("readout-fprime");
+const readoutShift = document.getElementById("readout-shift");
+const readoutMach = document.getElementById("readout-mach");
+const regimeBadge = document.getElementById("regime-badge");
+
+let isPlaying = true;
+let soundEnabled = false;
+let audioCtx = null;
+let oscillator = null;
+let gainNode = null;
+
+// Simulation scale: 1 meter = 0.45 pixels, time slowed down for clear visuals
+const PIXELS_PER_METER = 0.45;
+const TIME_SCALE = 0.35;
+
+let source = { x: 140, y: 200 };
+let observer = { x: 640, y: 200 };
+let wavefronts = [];
+let emitAccumulator = 0;
+let lastTimestamp = performance.now();
+
+function resetSimulation() {
+  source = { x: 140, y: canvas.height / 2 };
+  observer = { x: 640, y: canvas.height / 2 };
+  wavefronts = [];
+  emitAccumulator = 0;
+}
+
+function getSimParams() {
+  return {
+    vs: Number(sliderVs.value),
+    vo: Number(sliderVo.value),
+    f: Number(sliderF.value),
+    v: Number(sliderV.value),
+  };
+}
+
+function updateLabels() {
+  const { vs, vo, f, v } = getSimParams();
+  valVs.textContent = `${vs} m/s`;
+  valVo.textContent = `${vo} m/s`;
+  valF.textContent = `${f} Hz`;
+  valV.textContent = `${v} m/s`;
+  readoutF.textContent = `${f} Hz`;
+
+  const mach = Math.abs(vs) / v;
+  readoutMach.textContent = mach.toFixed(2);
+  if (mach >= 1) {
+    regimeBadge.textContent = `Supersonic / Sonic Boom (Mach ${mach.toFixed(2)})`;
+    regimeBadge.classList.add("supersonic");
+  } else {
+    regimeBadge.textContent = `Subsonic (v_s < v)`;
+    regimeBadge.classList.remove("supersonic");
+  }
+}
+
+[sliderVs, sliderVo, sliderF, sliderV].forEach((s) =>
+  s.addEventListener("input", updateLabels)
+);
+
+document.getElementById("toggle-play").addEventListener("click", (e) => {
+  isPlaying = !isPlaying;
+  e.target.textContent = isPlaying ? "Pause" : "Play";
+  if (gainNode) gainNode.gain.value = isPlaying && soundEnabled ? 0.08 : 0;
+});
+
+document.getElementById("reset-sim").addEventListener("click", resetSimulation);
+
+document.getElementById("toggle-sound").addEventListener("click", (e) => {
+  soundEnabled = !soundEnabled;
+  if (soundEnabled) {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      oscillator = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 440;
+      gainNode.gain.value = 0.08;
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      oscillator.start();
+    } else {
+      audioCtx.resume();
+      gainNode.gain.value = isPlaying ? 0.08 : 0;
+    }
+    e.target.textContent = "Sound: ON";
+  } else {
+    if (gainNode) gainNode.gain.value = 0;
+    e.target.textContent = "Sound: OFF";
+  }
+});
+
+// Quick Presets
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const preset = chip.dataset.preset;
+    if (preset === "approach") {
+      sliderVs.value = 120;
+      sliderVo.value = 0;
+      sliderF.value = 440;
+      sliderV.value = 340;
+    } else if (preset === "stationary") {
+      sliderVs.value = 0;
+      sliderVo.value = 0;
+      sliderF.value = 440;
+      sliderV.value = 340;
+    } else if (preset === "supersonic") {
+      sliderVs.value = 400;
+      sliderVo.value = 0;
+      sliderF.value = 440;
+      sliderV.value = 340;
+    }
+    updateLabels();
+    resetSimulation();
+  });
+});
+
+function computeApparentFrequency(vs, vo, f, v) {
+  // Direction from source to observer (+1 if observer is to the right of source, -1 if left)
+  const dir = observer.x >= source.x ? 1 : -1;
+
+  // Relative to line from S -> O:
+  // Observer moving towards source => opposite to dir => -vo * dir
+  // Source moving towards observer => along dir => +vs * dir
+  const voTowards = -vo * dir;
+  const vsTowards = vs * dir;
+
+  const denom = v - vsTowards;
+  if (denom <= 1) return null; // Sonic boom / singularity
+  const fPrime = f * ((v + voTowards) / denom);
+  return Math.max(0, fPrime);
+}
+
+function animate(now) {
+  const dt = Math.min((now - lastTimestamp) / 1000, 0.05);
+  lastTimestamp = now;
+
+  const { vs, vo, f, v } = getSimParams();
+
+  if (isPlaying) {
+    const simDt = dt * TIME_SCALE;
+
+    // Move source and observer with wrap-around
+    source.x += vs * PIXELS_PER_METER * simDt;
+    observer.x += vo * PIXELS_PER_METER * simDt;
+
+    if (source.x > canvas.width + 20) source.x = -20;
+    if (source.x < -20) source.x = canvas.width + 20;
+    if (observer.x > canvas.width - 20) observer.x = 20;
+    if (observer.x < 20) observer.x = canvas.width - 20;
+
+    // Emit wavefronts (visual emission rate scaled to frequency)
+    const emitInterval = 110 / f; // visual seconds between rings
+    emitAccumulator += dt;
+    if (emitAccumulator >= emitInterval) {
+      emitAccumulator = 0;
+      wavefronts.push({ x: source.x, y: source.y, r: 2 });
+    }
+
+    // Expand wavefronts
+    for (let i = wavefronts.length - 1; i >= 0; i--) {
+      wavefronts[i].r += v * PIXELS_PER_METER * simDt;
+      if (wavefronts[i].r > canvas.width * 1.1) {
+        wavefronts.splice(i, 1);
+      }
+    }
+  }
+
+  // Update apparent frequency readout & audio
+  const fPrime = computeApparentFrequency(vs, vo, f, v);
+  if (fPrime === null) {
+    readoutFprime.textContent = "Shockwave!";
+    readoutShift.textContent = "Sonic Boom";
+  } else {
+    readoutFprime.textContent = `${fPrime.toFixed(1)} Hz`;
+    const diff = fPrime - f;
+    readoutShift.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)} Hz`;
+    if (soundEnabled && oscillator && isPlaying) {
+      oscillator.frequency.setTargetAtTime(
+        Math.min(Math.max(fPrime, 80), 2000),
+        audioCtx.currentTime,
+        0.04
+      );
+    }
+  }
+
+  // Draw Scene
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle background grid
+  ctx.strokeStyle = "rgba(255,255,255,0.04)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+
+  // Draw Wavefronts
+  wavefronts.forEach((w) => {
+    const alpha = Math.max(0, 1 - w.r / (canvas.width * 0.95));
+    ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.85})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Draw Observer (O)
+  ctx.fillStyle = "#34d399";
+  ctx.beginPath();
+  ctx.arc(observer.x, observer.y, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#041322";
+  ctx.font = "bold 12px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("O", observer.x, observer.y);
+
+  // Draw Source (S)
+  ctx.fillStyle = "#f472b6";
+  ctx.beginPath();
+  ctx.arc(source.x, source.y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1f0514";
+  ctx.fillText("S", source.x, source.y);
+
+  requestAnimationFrame(animate);
+}
+
+updateLabels();
+requestAnimationFrame(animate);
+
+/* ==========================================================================
+   3. NUMERICAL PROBLEM SOLVER
+   ========================================================================== */
+const caseSelect = document.getElementById("case-select");
+const targetSelect = document.getElementById("target-select");
+const solverOutput = document.getElementById("solver-output");
+
+const fields = {
+  v: document.getElementById("field-v"),
+  f: document.getElementById("field-f"),
+  fprime: document.getElementById("field-fprime"),
+  vs: document.getElementById("field-vs"),
+  vo: document.getElementById("field-vo"),
+};
+
+function updateSolverInputs() {
+  const c = caseSelect.value;
+  const target = targetSelect.value;
+
+  // Reset all fields
+  Object.values(fields).forEach((el) => el.classList.remove("disabled"));
+
+  // Disable target field (since we are solving for it)
+  if (fields[target]) fields[target].classList.add("disabled");
+
+  // Auto-set stationary speeds to 0
+  if (c === "s_towards" || c === "s_away") {
+    document.getElementById("in-vo").value = 0;
+    fields.vo.classList.add("disabled");
+  } else if (c === "o_towards" || c === "o_away") {
+    document.getElementById("in-vs").value = 0;
+    fields.vs.classList.add("disabled");
+  }
+}
+
+caseSelect.addEventListener("change", updateSolverInputs);
+targetSelect.addEventListener("change", updateSolverInputs);
+updateSolverInputs();
+
+document.getElementById("solve-btn").addEventListener("click", () => {
+  const c = caseSelect.value;
+  const target = targetSelect.value;
+
+  const v = parseFloat(document.getElementById("in-v").value);
+  const f = parseFloat(document.getElementById("in-f").value);
+  const fp = parseFloat(document.getElementById("in-fprime").value);
+  let vs = parseFloat(document.getElementById("in-vs").value);
+  let vo = parseFloat(document.getElementById("in-vo").value);
+
+  // Determine signs: f' = f * (v + sO * vo) / (v + sS * vs)
+  let sO = 0; // +1 if observer towards, -1 if away
+  let sS = 0; // -1 if source towards, +1 if away
+  let formulaStr = "";
+
+  if (c === "s_towards") { sO = 0; sS = -1; vo = 0; formulaStr = "f' = f × [ v / (v - v_s) ]"; }
+  if (c === "s_away")    { sO = 0; sS = +1; vo = 0; formulaStr = "f' = f × [ v / (v + v_s) ]"; }
+  if (c === "o_towards") { sO = +1; sS = 0; vs = 0; formulaStr = "f' = f × [ (v + v_o) / v ]"; }
+  if (c === "o_away")    { sO = -1; sS = 0; vs = 0; formulaStr = "f' = f × [ (v - v_o) / v ]"; }
+  if (c === "both_towards") { sO = +1; sS = -1; formulaStr = "f' = f × [ (v + v_o) / (v - v_s) ]"; }
+  if (c === "both_away")    { sO = -1; sS = +1; formulaStr = "f' = f × [ (v - v_o) / (v + v_s) ]"; }
+
+  const showError = (msg) => {
+    solverOutput.innerHTML = `<div class="error-box"><strong>Error:</strong> ${msg}</div>`;
+  };
+
+  if (isNaN(v) || v <= 0) return showError("Speed of sound (v) must be a positive number.");
+
+  let answerHtml = "";
+
+  if (target === "fprime") {
+    if (isNaN(f) || isNaN(vs) || isNaN(vo)) return showError("Please enter valid numbers for f, v_s, and v_o.");
+    const denom = v + sS * vs;
+    if (denom <= 0) return showError("Denominator (v ± v_s) must be greater than 0 (subsonic condition).");
+    const num = v + sO * vo;
+    const result = f * (num / denom);
+
+    answerHtml = `
+      <div class="step"><strong>Step 1 (Formula):</strong> ${formulaStr}</div>
+      <div class="step"><strong>Step 2 (Substitute):</strong> f' = ${f} × (${num.toFixed(2)} / ${denom.toFixed(2)})</div>
+      <div class="final-ans">Apparent Frequency (f') = ${result.toFixed(2)} Hz</div>
+    `;
+  } else if (target === "f") {
+    if (isNaN(fp) || isNaN(vs) || isNaN(vo)) return showError("Please enter valid numbers for f', v_s, and v_o.");
+    const num = v + sO * vo;
+    const denom = v + sS * vs;
+    if (num <= 0 || denom <= 0) return showError("Velocities must be less than the speed of sound.");
+    const result = fp * (denom / num);
+
+    answerHtml = `
+      <div class="step"><strong>Step 1 (Rearrange):</strong> f = f' × [ (v ${sS >= 0 ? "+" : "-"} v_s) / (v ${sO >= 0 ? "+" : "-"} v_o) ]</div>
+      <div class="step"><strong>Step 2 (Substitute):</strong> f = ${fp} × (${denom.toFixed(2)} / ${num.toFixed(2)})</div>
+      <div class="final-ans">Actual Frequency (f) = ${result.toFixed(2)} Hz</div>
+    `;
+  } else if (target === "vs") {
+    if (sS === 0) return showError("In this case the source is stationary (v_s = 0). Pick a case where the source moves.");
+    if (isNaN(f) || isNaN(fp) || fp <= 0) return showError("Please enter valid positive frequencies f and f'.");
+    const num = v + sO * vo;
+    // v + sS * vs = (f / fp) * num  =>  vs = ((f / fp) * num - v) / sS
+    const result = ((f / fp) * num - v) / sS;
+
+    answerHtml = `
+      <div class="step"><strong>Step 1 (Formula):</strong> ${formulaStr}</div>
+      <div class="step"><strong>Step 2 (Solve for v_s):</strong> v ${sS > 0 ? "+" : "-"} v_s = (${f} / ${fp}) × ${num.toFixed(2)} = ${((f / fp) * num).toFixed(2)}</div>
+      <div class="final-ans">Source Speed (v_s) = ${result.toFixed(2)} m/s</div>
+    `;
+  } else if (target === "vo") {
+    if (sO === 0) return showError("In this case the observer is stationary (v_o = 0). Pick a case where the observer moves.");
+    if (isNaN(f) || isNaN(fp) || f <= 0) return showError("Please enter valid positive frequencies f and f'.");
+    const denom = v + sS * vs;
+    // v + sO * vo = (fp / f) * denom => vo = ((fp / f) * denom - v) / sO
+    const result = ((fp / f) * denom - v) / sO;
+
+    answerHtml = `
+      <div class="step"><strong>Step 1 (Formula):</strong> ${formulaStr}</div>
+      <div class="step"><strong>Step 2 (Solve for v_o):</strong> v ${sO > 0 ? "+" : "-"} v_o = (${fp} / ${f}) × ${denom.toFixed(2)} = ${((fp / f) * denom).toFixed(2)}</div>
+      <div class="final-ans">Observer Speed (v_o) = ${result.toFixed(2)} m/s</div>
+    `;
+  }
+
+  solverOutput.innerHTML = answerHtml;
+});
+
+/* ==========================================================================
+   4. SHORT CONCEPT QUIZ
+   ========================================================================== */
+const quizData = [
+  {
+    q: "An ambulance with its siren on moves TOWARDS a stationary listener. What happens to the apparent frequency and wavelength?",
+    options: [
+      "Frequency increases, wavelength decreases",
+      "Frequency decreases, wavelength increases",
+      "Both frequency and wavelength increase",
+      "Both remain unchanged",
+    ],
+    answer: 0,
+    explanation: "As the source approaches, wavefronts compress (shorter wavelength), so more crests reach the ear per second (higher frequency).",
+  },
+  {
+    q: "A train blows a 500 Hz whistle while moving AWAY from a stationary observer at 34 m/s. (Take v = 340 m/s). What is the apparent frequency?",
+    options: ["555.6 Hz", "454.5 Hz", "500 Hz", "400 Hz"],
+    answer: 1,
+    explanation: "Using f' = f × v / (v + v_s) = 500 × 340 / (340 + 34) = 500 × 340 / 374 ≈ 454.5 Hz.",
+  },
+  {
+    q: "If both the source and the observer move in the SAME direction with the SAME speed, the apparent frequency is:",
+    options: [
+      "Greater than actual frequency",
+      "Less than actual frequency",
+      "Equal to actual frequency",
+      "Zero",
+    ],
+    answer: 2,
+    explanation: "There is zero relative motion between source and observer, so no Doppler shift occurs (f' = f).",
+  },
+  {
+    q: "What phenomenon occurs when a sound source moves faster than the speed of sound (v_s > v)?",
+    options: ["Resonance", "Echo", "Sonic Boom / Shockwave", "Refraction"],
+    answer: 2,
+    explanation: "When v_s > v, the wavefronts pile up constructively along a conical shock front called a Mach cone, producing a sonic boom.",
+  },
+  {
+    q: "In astronomy, the light from a distant galaxy shows a 'Redshift'. What does this tell us?",
+    options: [
+      "The galaxy is moving towards Earth",
+      "The galaxy is moving away from Earth",
+      "The galaxy is stationary",
+      "The galaxy is rotating",
+    ],
+    answer: 1,
+    explanation: "Red light has a longer wavelength (lower frequency). A shift toward red means the light waves are stretched because the galaxy is receding.",
+  },
+];
+
+let currentQ = 0;
+let score = 0;
+
+const startScreen = document.getElementById("quiz-start-screen");
+const quizBody = document.getElementById("quiz-body");
+const endScreen = document.getElementById("quiz-end-screen");
+const scorePill = document.getElementById("quiz-score-pill");
+const progressEl = document.getElementById("quiz-progress");
+const questionEl = document.getElementById("quiz-question");
+const optionsEl = document.getElementById("quiz-options");
+const feedbackEl = document.getElementById("quiz-feedback");
+const nextBtn = document.getElementById("next-question-btn");
+
+function startQuiz() {
+  currentQ = 0;
+  score = 0;
+  scorePill.textContent = `Score: 0 / ${quizData.length}`;
+  startScreen.classList.add("hidden");
+  endScreen.classList.add("hidden");
+  quizBody.classList.remove("hidden");
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const item = quizData[currentQ];
+  progressEl.textContent = `Question ${currentQ + 1} of ${quizData.length}`;
+  questionEl.textContent = item.q;
+  optionsEl.innerHTML = "";
+  feedbackEl.classList.add("hidden");
+  nextBtn.classList.add("hidden");
+
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = opt;
+    btn.addEventListener("click", () => selectAnswer(idx, btn));
+    optionsEl.appendChild(btn);
+  });
+}
+
+function selectAnswer(selectedIdx, btn) {
+  const item = quizData[currentQ];
+  const allBtns = optionsEl.querySelectorAll(".option-btn");
+  allBtns.forEach((b) => (b.disabled = true));
+
+  if (selectedIdx === item.answer) {
+    btn.classList.add("correct");
+    score++;
+    scorePill.textContent = `Score: ${score} / ${quizData.length}`;
+    feedbackEl.innerHTML = `<strong>Correct!</strong> ${item.explanation}`;
+  } else {
+    btn.classList.add("wrong");
+    allBtns[item.answer].classList.add("correct");
+    feedbackEl.innerHTML = `<strong>Not quite.</strong> ${item.explanation}`;
+  }
+
+  feedbackEl.classList.remove("hidden");
+  nextBtn.textContent =
+    currentQ === quizData.length - 1 ? "See Final Score" : "Next Question →";
+  nextBtn.classList.remove("hidden");
+}
+
+nextBtn.addEventListener("click", () => {
+  currentQ++;
+  if (currentQ < quizData.length) {
+    loadQuestion();
+  } else {
+    quizBody.classList.add("hidden");
+    endScreen.classList.remove("hidden");
+    document.getElementById("final-score-title").textContent =
+      `You scored ${score} out of ${quizData.length}!`;
+    document.getElementById("final-score-msg").textContent =
+      score >= 4
+        ? "Great job! You have a solid grasp of the Doppler Effect."
+        : "Good effort! Review the Concepts & Formula tab and try again.";
+  }
+});
+
+document.getElementById("start-quiz-btn").addEventListener("click", startQuiz);
+document.getElementById("restart-quiz-btn").addEventListener("click", startQuiz);
