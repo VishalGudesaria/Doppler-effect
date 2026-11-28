@@ -1,368 +1,287 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Physics Made Easy – Interactive Doppler Effect Lab & Formula Sheet</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doppler Effect — Interactive Physics Lab</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500/30">
-
-    <!-- NAVIGATION -->
-    <nav class="fixed top-0 w-full bg-slate-950/85 backdrop-blur-md border-b border-slate-800 z-50 no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                    <i class="fa-solid fa-wave-square text-white"></i>
-                </div>
-                <span class="font-extrabold text-lg tracking-tight">Physics Made Easy</span>
-            </div>
-            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
-                <a href="#lab" class="hover:text-cyan-400 transition">Interactive Lab</a>
-                <a href="#formula-sheet" class="hover:text-cyan-400 transition">Formula Sheet</a>
-                <a href="#sign-rule" class="hover:text-cyan-400 transition">Sign Trick</a>
-            </div>
-        </div>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <div class="badge">Class 11 &amp; 12 Physics</div>
+      <h1>The Doppler Effect</h1>
+      <p>Visualize sound wavefronts, master the formula, solve numericals, and test your knowledge.</p>
+    </div>
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="sim-tab">1. Simulation</button>
+      <button class="tab-btn" data-tab="learn-tab">2. Concepts &amp; Formula</button>
+      <button class="tab-btn" data-tab="solver-tab">3. Numerical Solver</button>
+      <button class="tab-btn" data-tab="quiz-tab">4. Short Quiz</button>
     </nav>
+  </header>
 
-    <!-- HERO HEADER -->
-    <header class="pt-28 pb-10 px-4 text-center max-w-5xl mx-auto no-print">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold uppercase tracking-wider mb-4">
-            <i class="fa-solid fa-flask"></i> Class 11–12 Virtual Physics Classroom
+  <main class="container">
+    <!-- ==================== TAB 1: SIMULATION ==================== -->
+    <section id="sim-tab" class="tab-panel active">
+      <div class="sim-layout">
+        <div class="canvas-card">
+          <div class="canvas-topbar">
+            <span class="status-pill" id="regime-badge">Subsonic (v_s &lt; v)</span>
+            <div class="canvas-actions">
+              <button id="toggle-play" class="btn primary">Pause</button>
+              <button id="reset-sim" class="btn secondary">Reset</button>
+              <button id="toggle-sound" class="btn accent">Sound: OFF</button>
+            </div>
+          </div>
+          <canvas id="dopplerCanvas" width="840" height="400"></canvas>
+          <div class="legend">
+            <span><i class="dot source-dot"></i> Sound Source (S)</span>
+            <span><i class="dot observer-dot"></i> Observer (O)</span>
+            <span><i class="dot wave-dot"></i> Sound Wavefronts</span>
+          </div>
         </div>
-        <h1 class="text-4xl md:text-6xl font-black tracking-tight mb-4">
-            The <span class="text-gradient">Doppler Effect</span> Lab
-        </h1>
-        <p class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto">
-            Explore every motion case—moving source, moving observer, or both—watch sound waves compress and stretch, and <strong>hear</strong> the live pitch shift.
-        </p>
-    </header>
 
-    <!-- MAIN INTERACTIVE SIMULATION LAB -->
-    <main id="lab" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 no-print">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 md:p-6 shadow-2xl">
+        <aside class="controls-card">
+          <h2>Simulation Controls</h2>
 
-            <!-- CASE SELECTOR GRID (ALL 9 CASES) -->
-            <div class="mb-5">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">
-                        <i class="fa-solid fa-sliders text-cyan-400 mr-2"></i>Select a Doppler Case
-                    </h2>
-                    <span id="activeCaseBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                        Case 2: Source → Stationary Observer
-                    </span>
-                </div>
-
-                <div id="caseButtons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    <button data-case="both_rest" class="case-btn">
-                        <span class="case-num">1</span>
-                        <span>Both Stationary (No Shift)</span>
-                    </button>
-                    <button data-case="source_towards" class="case-btn active">
-                        <span class="case-num">2</span>
-                        <span>Observer Rest, Source Towards</span>
-                    </button>
-                    <button data-case="source_away" class="case-btn">
-                        <span class="case-num">3</span>
-                        <span>Observer Rest, Source Away</span>
-                    </button>
-                    <button data-case="observer_towards" class="case-btn">
-                        <span class="case-num">4</span>
-                        <span>Source Rest, Observer Towards</span>
-                    </button>
-                    <button data-case="observer_away" class="case-btn">
-                        <span class="case-num">5</span>
-                        <span>Source Rest, Observer Away</span>
-                    </button>
-                    <button data-case="both_towards" class="case-btn">
-                        <span class="case-num">6</span>
-                        <span>Both Moving Towards Each Other</span>
-                    </button>
-                    <button data-case="both_away" class="case-btn">
-                        <span class="case-num">7</span>
-                        <span>Both Moving Away From Each Other</span>
-                    </button>
-                    <button data-case="source_chasing" class="case-btn">
-                        <span class="case-num">8</span>
-                        <span>Both Same Direction (Source Chases)</span>
-                    </button>
-                    <button data-case="same_velocity" class="case-btn">
-                        <span class="case-num">9</span>
-                        <span>Both Same Speed (Zero Rel. Motion)</span>
-                    </button>
-                </div>
+          <div class="readout-grid">
+            <div class="readout-box">
+              <span class="label">Actual Freq (f)</span>
+              <span class="value" id="readout-f">440 Hz</span>
             </div>
-
-            <!-- CANVAS VIEWPORT -->
-            <div id="canvasContainer" class="relative w-full h-[320px] md:h-[380px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-700/80 shadow-inner mb-5">
-                <canvas id="dopplerCanvas" class="block w-full h-full"></canvas>
-
-                <!-- TOP-LEFT LEGEND -->
-                <div class="absolute top-3 left-3 flex flex-wrap gap-2 text-xs font-semibold pointer-events-none">
-                    <span class="bg-slate-900/85 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
-                        🚑 Source (<span class="text-rose-400">v<sub>s</sub></span>)
-                    </span>
-                    <span class="bg-slate-900/85 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
-                        🎧 Observer (<span class="text-cyan-400">v<sub>o</sub></span>)
-                    </span>
-                    <span class="bg-slate-900/85 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
-                        Sound Speed: <span class="text-amber-300">v = 340 m/s</span>
-                    </span>
-                </div>
-
-                <!-- TOP-RIGHT LIVE PHYSICS HUD -->
-                <div class="absolute top-3 right-3 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 min-w-[215px] shadow-xl">
-                    <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-1">
-                        Observed Frequency (f')
-                    </div>
-                    <div class="flex items-baseline gap-1.5">
-                        <span id="hudFreq" class="text-3xl md:text-4xl font-black text-cyan-400 tabular-nums">482</span>
-                        <span class="text-sm font-bold text-slate-400">Hz</span>
-                    </div>
-                    <div id="hudPitchBadge" class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">
-                        <i class="fa-solid fa-arrow-up"></i> Higher Pitch (+42 Hz)
-                    </div>
-                    <div id="hudFormula" class="mt-2 pt-2 border-t border-slate-800 text-[11px] font-mono text-slate-300">
-                        f' = 440 × 340 / (340 − 70)
-                    </div>
-                </div>
-
-                <!-- BOTTOM-LEFT LIVE EXPLANATION -->
-                <div id="caseExplanation" class="absolute bottom-3 left-3 right-3 md:right-auto md:max-w-lg bg-slate-900/85 backdrop-blur border border-slate-700/80 px-3.5 py-2 rounded-xl text-xs md:text-sm text-slate-200">
-                    Wavefronts pile up in front of the moving ambulance, shortening the wavelength and raising the pitch!
-                </div>
+            <div class="readout-box highlight">
+              <span class="label">Apparent Freq (f')</span>
+              <span class="value" id="readout-fprime">440.0 Hz</span>
             </div>
-
-            <!-- CONTROLS BAR -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4">
-
-                <!-- Sliders -->
-                <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <div class="flex justify-between text-xs font-bold mb-1.5">
-                            <span class="text-rose-400">Source Velocity (v<sub>s</sub>)</span>
-                            <span id="vsVal" class="font-mono text-white">+70 m/s →</span>
-                        </div>
-                        <input id="vsSlider" type="range" min="-150" max="150" step="10" value="70" class="w-full accent-rose-500 cursor-pointer">
-                        <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                            <span>← Left (-150)</span>
-                            <span>0</span>
-                            <span>Right (+150) →</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-xs font-bold mb-1.5">
-                            <span class="text-cyan-400">Observer Velocity (v<sub>o</sub>)</span>
-                            <span id="voVal" class="font-mono text-white">0 m/s</span>
-                        </div>
-                        <input id="voSlider" type="range" min="-150" max="150" step="10" value="0" class="w-full accent-cyan-400 cursor-pointer">
-                        <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                            <span>← Left (-150)</span>
-                            <span>0</span>
-                            <span>Right (+150) →</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-xs font-bold mb-1.5">
-                            <span class="text-violet-400">Siren Frequency (f<sub>0</sub>)</span>
-                            <span id="f0Val" class="font-mono text-white">440 Hz</span>
-                        </div>
-                        <input id="f0Slider" type="range" min="200" max="800" step="20" value="440" class="w-full accent-violet-500 cursor-pointer">
-                        <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                            <span>200 Hz</span>
-                            <span>440 Hz</span>
-                            <span>800 Hz</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="lg:col-span-4 flex flex-wrap sm:flex-nowrap gap-2 justify-end">
-                    <button id="btnPlay" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
-                        <i class="fa-solid fa-pause"></i> Pause
-                    </button>
-                    <button id="btnReset" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-rotate-right"></i> Reset
-                    </button>
-                    <button id="btnSound" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-volume-xmark"></i> Sound Off
-                    </button>
-                </div>
+            <div class="readout-box">
+              <span class="label">Shift (Δf)</span>
+              <span class="value" id="readout-shift">0.0 Hz</span>
             </div>
-        </div>
-    </main>
-
-    <!-- DOPPLER EFFECT FORMULA SHEET -->
-    <section id="formula-sheet" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-10 shadow-2xl formula-card">
-            
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">Class 11–12 Exam Ready</span>
-                    <h2 class="text-3xl md:text-4xl font-black mt-1">Doppler Effect Formula Sheet</h2>
-                </div>
-                <button onclick="window.print()" class="no-print inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition self-start">
-                    <i class="fa-solid fa-print"></i> Print / Save as PDF
-                </button>
+            <div class="readout-box">
+              <span class="label">Mach Number</span>
+              <span class="value" id="readout-mach">0.00</span>
             </div>
+          </div>
 
-            <!-- MASTER FORMULA BOX -->
-            <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-gradient-to-br from-slate-800/80 to-slate-900 border border-cyan-500/30 rounded-2xl p-6">
-                <div class="lg:col-span-5 text-center">
-                    <div class="text-xs uppercase tracking-wider text-cyan-300 font-bold mb-2">Master Formula</div>
-                    <div class="text-3xl md:text-4xl font-extrabold text-white flex items-center justify-center gap-2">
-                        <span>f' = f<sub>0</sub></span>
-                        <span class="frac">
-                            <span class="num">v &plusmn; v<sub>o</sub></span>
-                            <span class="den">v &mp; v<sub>s</sub></span>
-                        </span>
-                    </div>
-                </div>
-                <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                        <div class="font-mono font-bold text-cyan-400">f'</div>
-                        <div class="text-slate-300 text-xs">Observed frequency (Hz)</div>
-                    </div>
-                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                        <div class="font-mono font-bold text-violet-400">f<sub>0</sub></div>
-                        <div class="text-slate-300 text-xs">Actual source frequency (Hz)</div>
-                    </div>
-                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                        <div class="font-mono font-bold text-amber-400">v</div>
-                        <div class="text-slate-300 text-xs">Speed of sound (~340 m/s)</div>
-                    </div>
-                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                        <div class="font-mono font-bold text-cyan-300">v<sub>o</sub></div>
-                        <div class="text-slate-300 text-xs">Speed of Observer (m/s)</div>
-                    </div>
-                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                        <div class="font-mono font-bold text-rose-400">v<sub>s</sub></div>
-                        <div class="text-slate-300 text-xs">Speed of Source (m/s)</div>
-                    </div>
-                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                        <div class="font-mono font-bold text-emerald-400">&lambda;'</div>
-                        <div class="text-slate-300 text-xs">Apparent wavelength = (v &mp; v<sub>s</sub>)/f<sub>0</sub></div>
-                    </div>
-                </div>
-            </div>
+          <div class="slider-group">
+            <label>Source Velocity (v<sub>s</sub>): <strong id="val-vs">100 m/s</strong></label>
+            <input type="range" id="slider-vs" min="-400" max="400" step="5" value="100" />
+            <small>Positive = moving right | Negative = moving left</small>
+          </div>
 
-            <!-- GOLDEN SIGN RULE -->
-            <div id="sign-rule" class="mt-6 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5">
-                <h3 class="text-amber-300 font-bold text-base mb-2">
-                    <i class="fa-solid fa-lightbulb mr-2"></i>The 5-Second Sign Convention Trick
-                </h3>
-                <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
-                    <li><strong>Numerator belongs to the Observer (v<sub>o</sub>)</strong>, and <strong>Denominator belongs to the Source (v<sub>s</sub>)</strong>. (Memory tip: <strong>O</strong> comes before <strong>S</strong> in the alphabet!)</li>
-                    <li>If motion brings them <strong>TOWARDS</strong> each other → pitch goes <strong>UP</strong> → use <strong>+</strong> on top (v + v<sub>o</sub>) and <strong>−</strong> on bottom (v − v<sub>s</sub>).</li>
-                    <li>If motion takes them <strong>AWAY</strong> from each other → pitch goes <strong>DOWN</strong> → use <strong>−</strong> on top (v − v<sub>o</sub>) and <strong>+</strong> on bottom (v + v<sub>s</sub>).</li>
-                </ul>
-            </div>
+          <div class="slider-group">
+            <label>Observer Velocity (v<sub>o</sub>): <strong id="val-vo">0 m/s</strong></label>
+            <input type="range" id="slider-vo" min="-200" max="200" step="5" value="0" />
+            <small>Positive = moving right | Negative = moving left</small>
+          </div>
 
-            <!-- ALL CASES TABLE -->
-            <div class="mt-8 overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead>
-                        <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase tracking-wider">
-                            <th class="py-3 px-4">#</th>
-                            <th class="py-3 px-4">Motion Case</th>
-                            <th class="py-3 px-4">Formula</th>
-                            <th class="py-3 px-4">Pitch Effect</th>
-                            <th class="py-3 px-4">Real-Life Example</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/80">
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">1</td>
-                            <td class="py-3.5 px-4 font-semibold">Both Stationary (v<sub>s</sub> = 0, v<sub>o</sub> = 0)</td>
-                            <td class="py-3.5 px-4 font-mono text-white">f' = f<sub>0</sub></td>
-                            <td class="py-3.5 px-4"><span class="badge-neutral">No Change</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Listening to a stationary speaker</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">2</td>
-                            <td class="py-3.5 px-4 font-semibold">Observer Stationary, Source Moves <strong>Towards</strong></td>
-                            <td class="py-3.5 px-4 font-mono text-cyan-300">f' = f<sub>0</sub> · [ v / (v − v<sub>s</sub>) ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-high">Higher (f' &gt; f<sub>0</sub>)</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Ambulance rushing towards you</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">3</td>
-                            <td class="py-3.5 px-4 font-semibold">Observer Stationary, Source Moves <strong>Away</strong></td>
-                            <td class="py-3.5 px-4 font-mono text-amber-300">f' = f<sub>0</sub> · [ v / (v + v<sub>s</sub>) ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-low">Lower (f' &lt; f<sub>0</sub>)</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Ambulance driving away from you</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">4</td>
-                            <td class="py-3.5 px-4 font-semibold">Source Stationary, Observer Moves <strong>Towards</strong></td>
-                            <td class="py-3.5 px-4 font-mono text-cyan-300">f' = f<sub>0</sub> · [ (v + v<sub>o</sub>) / v ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-high">Higher (f' &gt; f<sub>0</sub>)</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Driving towards a ringing railway bell</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">5</td>
-                            <td class="py-3.5 px-4 font-semibold">Source Stationary, Observer Moves <strong>Away</strong></td>
-                            <td class="py-3.5 px-4 font-mono text-amber-300">f' = f<sub>0</sub> · [ (v − v<sub>o</sub>) / v ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-low">Lower (f' &lt; f<sub>0</sub>)</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Driving away from a factory siren</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">6</td>
-                            <td class="py-3.5 px-4 font-semibold">Both Moving <strong>Towards</strong> Each Other</td>
-                            <td class="py-3.5 px-4 font-mono text-cyan-300">f' = f<sub>0</sub> · [ (v + v<sub>o</sub>) / (v − v<sub>s</sub>) ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-high">Max High (f' &gt;&gt; f<sub>0</sub>)</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Two trains approaching on parallel tracks</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">7</td>
-                            <td class="py-3.5 px-4 font-semibold">Both Moving <strong>Away</strong> From Each Other</td>
-                            <td class="py-3.5 px-4 font-mono text-amber-300">f' = f<sub>0</sub> · [ (v − v<sub>o</sub>) / (v + v<sub>s</sub>) ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-low">Max Low (f' &lt;&lt; f<sub>0</sub>)</span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Two cars speeding away after passing</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">8</td>
-                            <td class="py-3.5 px-4 font-semibold">Both Same Direction: <strong>Source behind Observer</strong></td>
-                            <td class="py-3.5 px-4 font-mono text-violet-300">f' = f<sub>0</sub> · [ (v − v<sub>o</sub>) / (v − v<sub>s</sub>) ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-neutral">Depends on v<sub>s</sub> vs v<sub>o</sub></span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Police car chasing a speeding car</td>
-                        </tr>
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="py-3.5 px-4 font-bold text-slate-500">9</td>
-                            <td class="py-3.5 px-4 font-semibold">Both Same Direction: <strong>Observer behind Source</strong></td>
-                            <td class="py-3.5 px-4 font-mono text-violet-300">f' = f<sub>0</sub> · [ (v + v<sub>o</sub>) / (v + v<sub>s</sub>) ]</td>
-                            <td class="py-3.5 px-4"><span class="badge-neutral">Depends on v<sub>o</sub> vs v<sub>s</sub></span></td>
-                            <td class="py-3.5 px-4 text-slate-400">Car following behind an ambulance</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+          <div class="slider-group">
+            <label>Source Frequency (f): <strong id="val-f">440 Hz</strong></label>
+            <input type="range" id="slider-f" min="200" max="800" step="10" value="440" />
+          </div>
 
-            <!-- SPECIAL EXAM NOTES -->
-            <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
-                    <h4 class="font-bold text-cyan-400 mb-1">1. Effect of Wind (v<sub>w</sub>)</h4>
-                    <p class="text-slate-400">Replace <strong>v</strong> with <strong>(v + v<sub>w</sub>)</strong> if wind blows from source to observer, or <strong>(v − v<sub>w</sub>)</strong> if opposite.</p>
-                </div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
-                    <h4 class="font-bold text-violet-400 mb-1">2. Zero Doppler Shift</h4>
-                    <p class="text-slate-400">Occurs when <strong>v<sub>s</sub> = v<sub>o</sub></strong> in the same direction, or when motion is strictly <strong>perpendicular</strong> (90°) to the line joining them.</p>
-                </div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
-                    <h4 class="font-bold text-rose-400 mb-1">3. Supersonic / Sonic Boom</h4>
-                    <p class="text-slate-400">When <strong>v<sub>s</sub> &ge; v</strong> (Mach &ge; 1), wavefronts pile into a shockwave cone; the standard Doppler formula no longer applies.</p>
-                </div>
-            </div>
-        </div>
+          <div class="slider-group">
+            <label>Speed of Sound (v): <strong id="val-v">340 m/s</strong></label>
+            <input type="range" id="slider-v" min="300" max="360" step="1" value="340" />
+          </div>
+
+          <div class="preset-row">
+            <span>Quick Presets:</span>
+            <button class="chip" data-preset="approach">Ambulance Passing</button>
+            <button class="chip" data-preset="stationary">Both Stationary</button>
+            <button class="chip" data-preset="supersonic">Sonic Boom (Mach 1.2)</button>
+          </div>
+        </aside>
+      </div>
     </section>
 
-    <footer class="border-t border-slate-900 py-8 text-center text-xs text-slate-500 no-print">
-        Physics Made Easy &bull; Interactive Doppler Effect Lab for Class 11–12 Students
-    </footer>
+    <!-- ==================== TAB 2: CONCEPTS & FORMULA ==================== -->
+    <section id="learn-tab" class="tab-panel">
+      <div class="card-grid">
+        <article class="info-card full-width">
+          <h2>What is the Doppler Effect?</h2>
+          <p>
+            The <strong>Doppler Effect</strong> is the apparent change in the frequency (or pitch) of a wave
+            when there is <strong>relative motion</strong> between the source of the wave and the observer.
+          </p>
+          <div class="callout">
+            <strong>Everyday Example:</strong> When an ambulance approaches you, its siren sounds
+            <em>higher-pitched</em> because the sound waves get compressed. As it moves away, the waves
+            stretch out, so the siren sounds <em>lower-pitched</em>.
+          </div>
+        </article>
+
+        <article class="info-card">
+          <h2>The Master Formula (Class 11/12)</h2>
+          <div class="formula-box">
+            f' = f &times; <span class="frac"><span class="num">v &plusmn; v<sub>o</sub></span><span class="den">v &mp; v<sub>s</sub></span></span>
+          </div>
+          <ul class="clean-list">
+            <li><strong>f'</strong> = Apparent frequency heard by observer (Hz)</li>
+            <li><strong>f</strong> = Actual frequency emitted by source (Hz)</li>
+            <li><strong>v</strong> = Speed of sound in the medium (~340 m/s in air)</li>
+            <li><strong>v<sub>o</sub></strong> = Speed of the observer (m/s)</li>
+            <li><strong>v<sub>s</sub></strong> = Speed of the source (m/s)</li>
+          </ul>
+        </article>
+
+        <article class="info-card">
+          <h2>Easy Sign Convention Trick</h2>
+          <p>Never memorize 8 separate formulas! Just remember one rule:</p>
+          <div class="rule-box positive">
+            <strong>Moving TOWARDS each other &rarr; Pitch INCREASES (f' &gt; f)</strong>
+            <p>Use <strong>+v<sub>o</sub></strong> in the numerator and <strong>&minus;v<sub>s</sub></strong> in the denominator.</p>
+          </div>
+          <div class="rule-box negative">
+            <strong>Moving AWAY from each other &rarr; Pitch DECREASES (f' &lt; f)</strong>
+            <p>Use <strong>&minus;v<sub>o</sub></strong> in the numerator and <strong>+v<sub>s</sub></strong> in the denominator.</p>
+          </div>
+        </article>
+
+        <article class="info-card full-width">
+          <h2>Important Exam Cases at a Glance</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Condition</th>
+                  <th>Formula</th>
+                  <th>Effect on Pitch</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1. Source approaches stationary observer</td>
+                  <td>v<sub>o</sub> = 0, source toward O</td>
+                  <td>f' = f &times; v / (v &minus; v<sub>s</sub>)</td>
+                  <td class="up">Increases (f' &gt; f)</td>
+                </tr>
+                <tr>
+                  <td>2. Source recedes from stationary observer</td>
+                  <td>v<sub>o</sub> = 0, source away from O</td>
+                  <td>f' = f &times; v / (v + v<sub>s</sub>)</td>
+                  <td class="down">Decreases (f' &lt; f)</td>
+                </tr>
+                <tr>
+                  <td>3. Observer approaches stationary source</td>
+                  <td>v<sub>s</sub> = 0, observer toward S</td>
+                  <td>f' = f &times; (v + v<sub>o</sub>) / v</td>
+                  <td class="up">Increases (f' &gt; f)</td>
+                </tr>
+                <tr>
+                  <td>4. Observer recedes from stationary source</td>
+                  <td>v<sub>s</sub> = 0, observer away from S</td>
+                  <td>f' = f &times; (v &minus; v<sub>o</sub>) / v</td>
+                  <td class="down">Decreases (f' &lt; f)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: NUMERICAL SOLVER ==================== -->
+    <section id="solver-tab" class="tab-panel">
+      <div class="solver-layout">
+        <div class="info-card">
+          <h2>Numerical Problem Solver</h2>
+          <p class="muted">Select a physical scenario, choose what you want to find, and enter your known values.</p>
+
+          <div class="form-row">
+            <label for="case-select">1. Select Case / Motion Type:</label>
+            <select id="case-select">
+              <option value="s_towards">Case 1: Source moving TOWARDS stationary observer</option>
+              <option value="s_away">Case 2: Source moving AWAY from stationary observer</option>
+              <option value="o_towards">Case 3: Observer moving TOWARDS stationary source</option>
+              <option value="o_away">Case 4: Observer moving AWAY from stationary source</option>
+              <option value="both_towards">Case 5: Both moving TOWARDS each other</option>
+              <option value="both_away">Case 6: Both moving AWAY from each other</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="target-select">2. What do you want to calculate?</label>
+            <select id="target-select">
+              <option value="fprime">Apparent Frequency (f')</option>
+              <option value="f">Actual Frequency (f)</option>
+              <option value="vs">Source Speed (v_s)</option>
+              <option value="vo">Observer Speed (v_o)</option>
+            </select>
+          </div>
+
+          <div class="inputs-grid">
+            <div class="input-field" id="field-v">
+              <label for="in-v">Speed of Sound v (m/s)</label>
+              <input type="number" id="in-v" value="340" step="any" />
+            </div>
+            <div class="input-field" id="field-f">
+              <label for="in-f">Actual Frequency f (Hz)</label>
+              <input type="number" id="in-f" value="500" step="any" />
+            </div>
+            <div class="input-field" id="field-fprime">
+              <label for="in-fprime">Apparent Frequency f' (Hz)</label>
+              <input type="number" id="in-fprime" value="550" step="any" />
+            </div>
+            <div class="input-field" id="field-vs">
+              <label for="in-vs">Source Speed v<sub>s</sub> (m/s)</label>
+              <input type="number" id="in-vs" value="20" step="any" />
+            </div>
+            <div class="input-field" id="field-vo">
+              <label for="in-vo">Observer Speed v<sub>o</sub> (m/s)</label>
+              <input type="number" id="in-vo" value="0" step="any" />
+            </div>
+          </div>
+
+          <button id="solve-btn" class="btn primary full-btn">Calculate Answer</button>
+        </div>
+
+        <div class="info-card result-card">
+          <h2>Step-by-Step Solution</h2>
+          <div id="solver-output" class="solver-output">
+            <p class="muted">Enter values on the left and click <strong>Calculate Answer</strong> to see the formula, substitution, and final result.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SHORT QUIZ ==================== -->
+    <section id="quiz-tab" class="tab-panel">
+      <div class="quiz-container info-card">
+        <div class="quiz-header">
+          <div>
+            <h2>Quick Concept Quiz</h2>
+            <p class="muted">Optional 5-question check to test your Class 11/12 Doppler Effect skills.</p>
+          </div>
+          <div class="score-pill" id="quiz-score-pill">Score: 0 / 5</div>
+        </div>
+
+        <div id="quiz-start-screen" class="quiz-center">
+          <p>Ready to test your understanding of wavefronts, sign conventions, and numericals?</p>
+          <button id="start-quiz-btn" class="btn primary">Start 5-Question Quiz</button>
+        </div>
+
+        <div id="quiz-body" class="hidden">
+          <div class="quiz-progress" id="quiz-progress">Question 1 of 5</div>
+          <h3 id="quiz-question">Question text goes here</h3>
+          <div id="quiz-options" class="quiz-options"></div>
+          <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+          <div class="quiz-footer">
+            <button id="next-question-btn" class="btn primary hidden">Next Question &rarr;</button>
+          </div>
+        </div>
+
+        <div id="quiz-end-screen" class="quiz-center hidden">
+          <h3 id="final-score-title">Quiz Complete!</h3>
+          <p id="final-score-msg"></p>
+          <button id="restart-quiz-btn" class="btn primary">Try Again</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
 </body>
 </html>
